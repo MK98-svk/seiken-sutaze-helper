@@ -15,6 +15,8 @@ import { Loader2 } from "lucide-react";
 interface Props {
   member: Member | null;
   competitions?: Competition[];
+  /** Ak je zadané, dialóg ukáže kategórie člena v tejto súťaži namiesto histórie. */
+  competitionId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -28,9 +30,9 @@ const placementLabel = (p: number | null, n: number | null) => {
   return `${medal} ${p}. miesto${n ? ` z ${n}` : ""}`.trim();
 };
 
-export default function MemberResultsDialog({ member, competitions, open, onOpenChange }: Props) {
+export default function MemberResultsDialog({ member, competitions, competitionId, open, onOpenChange }: Props) {
   const { data, isLoading } = useQuery({
-    queryKey: ["member_history", member?.id],
+    queryKey: ["member_history", member?.id, competitionId ?? null],
     enabled: open && !!member,
     queryFn: async () => {
       const [indiv, teams, comps] = await Promise.all([
@@ -44,7 +46,17 @@ export default function MemberResultsDialog({ member, competitions, open, onOpen
       if (indiv.error) throw indiv.error;
       if (teams.error) throw teams.error;
       if (comps.error) throw comps.error;
-      return { indiv: indiv.data ?? [], teams: teams.data ?? [], comps: comps.data ?? [] };
+      let cats: any[] = [];
+      if (competitionId) {
+        const c = await (supabase as any)
+          .from("member_competition_categories")
+          .select("*")
+          .eq("member_id", member!.id)
+          .eq("competition_id", competitionId);
+        if (c.error) throw c.error;
+        cats = c.data ?? [];
+      }
+      return { indiv: indiv.data ?? [], teams: teams.data ?? [], comps: comps.data ?? [], cats };
     },
   });
 
@@ -147,6 +159,67 @@ export default function MemberResultsDialog({ member, competitions, open, onOpen
     striebro: rows.filter((r) => r.placement === 2).length,
     bronz: rows.filter((r) => r.placement === 3).length,
   };
+
+  if (competitionId) {
+    const comp = compById.get(competitionId);
+    const resultFor = (disc: string, cat: string | null) =>
+      (data?.indiv ?? []).find(
+        (r: any) => r.competition_id === competitionId && r.category === cat &&
+          norm(r.discipline).split(" ")[0] === norm(disc).split(" ")[0]
+      );
+    const entries = [
+      ...((data?.cats ?? []) as any[]).map((c) => {
+        const r = resultFor(c.discipline, c.category);
+        return { key: `c-${c.id}`, discipline: c.discipline, category: c.category, team: null as string | null,
+          num: c.num_competitors ?? r?.num_competitors ?? null, placement: r?.placement ?? null, participants: c.participants as any[] | null };
+      }),
+      ...teamRows.filter((t: any) => t.competition_id === competitionId).map((t: any) => ({
+        key: `t-${t.id}`, discipline: t.discipline, category: t.category, team: (t.members_text || t.team_name) as string | null,
+        num: t.num_competitors ?? null, placement: t.placement ?? null, participants: t.participants as any[] | null,
+      })),
+    ];
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">{member?.meno} {member?.priezvisko}</DialogTitle>
+            <DialogDescription>Kategórie — {comp?.nazov ?? "súťaž"}</DialogDescription>
+          </DialogHeader>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-10 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          ) : entries.length === 0 ? (
+            <div className="py-10 text-center text-muted-foreground text-sm">V tejto súťaži zatiaľ nemá zapísané žiadne kategórie.</div>
+          ) : (
+            <div className="space-y-3">
+              {entries.map((e) => (
+                <details key={e.key} className="rounded-lg border border-border group">
+                  <summary className="px-3 py-2 cursor-pointer list-none flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                    <span className="capitalize font-medium">{e.discipline.toLowerCase()}</span>
+                    {e.team && <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary/15 text-primary">družstvo: {e.team}</span>}
+                    <span className="text-xs text-muted-foreground basis-full sm:basis-auto">{e.category ?? "—"}</span>
+                    <span className="ml-auto whitespace-nowrap text-xs">
+                      {e.placement ? placementLabel(e.placement, e.num) : e.num != null ? `${e.num} ${e.team ? "družstiev" : "pretekárov"}` : ""}
+                    </span>
+                  </summary>
+                  {e.participants?.length ? (
+                    <ul className="border-t border-border px-3 py-2 space-y-0.5">
+                      {e.participants.map((p: any, i: number) => (
+                        <li key={i} className={`text-xs ${p.club?.includes("Seiken") ? "text-primary font-semibold" : ""}`}>
+                          {p.name}{p.age != null ? ` (${p.age})` : ""}
+                          {p.club && <span className="text-muted-foreground font-normal"> — {p.club}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </details>
+              ))}
+              <p className="text-[11px] text-muted-foreground">Klikni na kategóriu pre zoznam súperov.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -277,6 +277,7 @@ export default function MobileCompetitionView({
 
       <MemberResultsDialog
         member={historyMember}
+        competitionId={competition.id}
         open={!!historyMember}
         onOpenChange={(o) => !o && setHistoryMember(null)}
       />

@@ -343,6 +343,7 @@ export default function MemberTable({
         <MemberResultsDialog
           member={historyMember}
           competitions={competitions}
+          competitionId={selectedComp.id}
           open={!!historyMember}
           onOpenChange={(o) => !o && setHistoryMember(null)}
         />

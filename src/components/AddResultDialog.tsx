@@ -20,6 +20,8 @@ interface AddResultDialogProps {
 interface ImportedCategory {
   discipline: string;
   category: string;
+  numCompetitors?: number | null;
+  participants?: { name: string; age?: number | null; club?: string | null }[] | null;
 }
 
 const DISCIPLINES = ["kata", "kumite", "kobudo"] as const;
@@ -49,12 +51,14 @@ export default function AddResultDialog({ competitionId, competitionDate, member
     const fetchImported = async () => {
       const { data } = await (supabase as any)
         .from("member_competition_categories")
-        .select("discipline, category")
+        .select("discipline, category, num_competitors, participants")
         .eq("member_id", member.id)
         .eq("competition_id", competitionId);
       const normalized = (data || []).map((c: any) => ({
         discipline: normalizeDiscipline(c.discipline),
         category: c.category,
+        numCompetitors: c.num_competitors ?? null,
+        participants: (c.participants ?? null) as { name: string; age?: number | null; club?: string | null }[] | null,
       }));
       setImportedCategories(normalized);
     };
@@ -201,7 +205,11 @@ export default function AddResultDialog({ competitionId, competitionDate, member
                   <Label className="text-xs">
                     Kategória ({importedForDiscipline.length} {importedForDiscipline.length === 1 ? "možnosť" : "možností"})
                   </Label>
-                  <Select value={categoryCode} onValueChange={setCategoryCode}>
+                  <Select value={categoryCode} onValueChange={(v) => {
+                    setCategoryCode(v);
+                    const found = importedForDiscipline.find((c) => c.category === v);
+                    if (found?.numCompetitors) setNumCompetitors(String(found.numCompetitors));
+                  }}>
                     <SelectTrigger className="h-9">
                       <SelectValue placeholder="Vybrať kategóriu" />
                     </SelectTrigger>
@@ -219,6 +227,23 @@ export default function AddResultDialog({ competitionId, competitionDate, member
                       )}
                     </SelectContent>
                   </Select>
+                  {(() => {
+                    const sel = importedForDiscipline.find((c) => c.category === categoryCode);
+                    if (!sel?.participants?.length) return null;
+                    return (
+                      <div className="rounded-md border border-border bg-secondary/40 p-2 max-h-48 overflow-y-auto">
+                        <p className="text-[11px] font-semibold text-muted-foreground mb-1">Štartová listina ({sel.participants.length})</p>
+                        <ul className="space-y-0.5">
+                          {sel.participants.map((p, i) => (
+                            <li key={i} className={`text-xs ${p.club?.includes("Seiken") ? "text-primary font-semibold" : ""}`}>
+                              {p.name}{p.age != null ? ` (${p.age})` : ""}
+                              {p.club && <span className="text-muted-foreground font-normal"> — {p.club}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
                 </>
               ) : (
                 <>

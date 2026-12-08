@@ -180,6 +180,9 @@ export default function TeamResultsSection({
                         {r.placement}. {r.numCompetitors != null && `z ${r.numCompetitors}`}
                       </span>
                     )}
+                    {r.placement == null && r.numCompetitors != null && (
+                      <span className="text-xs text-muted-foreground shrink-0">· {r.numCompetitors} družstiev</span>
+                    )}
                   </div>
                   {r.membersText && (
                     <div className="text-muted-foreground text-xs truncate mt-0.5">{r.membersText}</div>

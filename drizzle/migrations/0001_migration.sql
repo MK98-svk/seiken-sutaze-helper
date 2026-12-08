@@ -1,0 +1,2 @@
+ALTER TABLE public.member_competition_categories ADD COLUMN IF NOT EXISTS num_competitors integer, ADD COLUMN IF NOT EXISTS participants jsonb;
+ALTER TABLE public.team_competition_results ADD COLUMN IF NOT EXISTS participants jsonb;

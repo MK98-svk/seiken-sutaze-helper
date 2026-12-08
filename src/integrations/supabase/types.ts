@@ -204,6 +204,31 @@ export type Database = {
           },
         ]
       }
+      import_staging_categories: {
+        Row: {
+          category: string
+          kind: string
+          num_competitors: number | null
+          participants: Json | null
+          who: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          kind: string
+          num_competitors?: number | null
+          participants?: Json | null
+          who: string
+        }
+        Update: {
+          category?: string
+          kind?: string
+          num_competitors?: number | null
+          participants?: Json | null
+          who?: string
+        }
+        Relationships: []
+      }
       member_competition_categories: {
         Row: {
           category: string
@@ -212,6 +237,8 @@ export type Database = {
           discipline: string
           id: string
           member_id: string
+          num_competitors: number | null
+          participants: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -221,6 +248,8 @@ export type Database = {
           discipline: string
           id?: string
           member_id: string
+          num_competitors?: number | null
+          participants?: Json | null
         }
         Update: {
           category?: string
@@ -229,6 +258,8 @@ export type Database = {
           discipline?: string
           id?: string
           member_id?: string
+          num_competitors?: number | null
+          participants?: Json | null
         }
         Relationships: [
           {
@@ -539,6 +570,7 @@ export type Database = {
           id: string
           members_text: string | null
           num_competitors: number | null
+          participants: Json | null
           placement: number | null
           team_name: string | null
         }
@@ -551,6 +583,7 @@ export type Database = {
           id?: string
           members_text?: string | null
           num_competitors?: number | null
+          participants?: Json | null
           placement?: number | null
           team_name?: string | null
         }
@@ -562,6 +595,7 @@ export type Database = {
           id?: string
           members_text?: string | null
           num_competitors?: number | null
+          participants?: Json | null
           placement?: number | null
           team_name?: string | null
         }

@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useCompetitionIntents } from "@/hooks/useCompetitionIntents";
 import { formatIntentLabel } from "./SelfRegisterDialog";
 import MemberResultsDialog from "./MemberResultsDialog";
+import CompetitionCategoriesInline from "./CompetitionCategoriesInline";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -202,6 +203,9 @@ export default function MobileCompetitionView({
                         const canManage = canManageResults || (currentUserId != null && member.userId === currentUserId);
                         return (
                           <>
+                            {/transylvania/i.test(competition.nazov) && (
+                              <CompetitionCategoriesInline memberId={member.id} competitionId={competition.id} results={medals.results as any} />
+                            )}
                             {medals.results.length > 0 ? (
                               <div className="space-y-1.5">
                                 {medals.results.map((r) => (

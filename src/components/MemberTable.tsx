@@ -24,6 +24,7 @@ import ImportResultsDialog from "./ImportResultsDialog";
 import ImportStartlistDialog from "./ImportStartlistDialog";
 import TeamResultsSection from "./TeamResultsSection";
 import AddResultDialog from "./AddResultDialog";
+import CompetitionCategoriesInline from "./CompetitionCategoriesInline";
 import { useCompetitionResults } from "@/hooks/useCompetitionResults";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -211,6 +212,9 @@ export default function MemberTable({
                                 <div className="space-y-1">
                                   {intentLabel && (
                                     <div className="text-[11px] text-primary/80">Plán: {intentLabel}</div>
+                                  )}
+                                  {selectedComp && /transylvania/i.test(selectedComp.nazov) && (
+                                    <div className="min-w-[260px] max-w-md"><CompetitionCategoriesInline memberId={member.id} competitionId={selectedComp.id} results={medals.results as any} /></div>
                                   )}
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     {medals.results.length > 0

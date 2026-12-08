@@ -204,31 +204,6 @@ export type Database = {
           },
         ]
       }
-      import_staging_categories: {
-        Row: {
-          category: string
-          kind: string
-          num_competitors: number | null
-          participants: Json | null
-          who: string
-        }
-        ComputedFields: never
-        Insert: {
-          category: string
-          kind: string
-          num_competitors?: number | null
-          participants?: Json | null
-          who: string
-        }
-        Update: {
-          category?: string
-          kind?: string
-          num_competitors?: number | null
-          participants?: Json | null
-          who?: string
-        }
-        Relationships: []
-      }
       member_competition_categories: {
         Row: {
           category: string

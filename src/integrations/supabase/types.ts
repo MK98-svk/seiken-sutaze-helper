@@ -29,6 +29,7 @@ export type Database = {
           typ: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cas_do: string
           cas_od: string
@@ -66,6 +67,7 @@ export type Database = {
           profile_id: string
           registered: boolean
         }
+        ComputedFields: never
         Insert: {
           competition_id: string
           id?: string
@@ -106,6 +108,7 @@ export type Database = {
           num_competitors: number | null
           placement: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           competition_id: string
@@ -150,6 +153,7 @@ export type Database = {
           id: string
           nazov: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           datum: string
@@ -173,6 +177,7 @@ export type Database = {
           note: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exercise_id: string
@@ -208,6 +213,7 @@ export type Database = {
           id: string
           member_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           competition_id: string
@@ -248,6 +254,7 @@ export type Database = {
           member_id: string
           registered: boolean
         }
+        ComputedFields: never
         Insert: {
           competition_id: string
           id?: string
@@ -290,6 +297,7 @@ export type Database = {
           member_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           competition_id: string
           created_at?: string
@@ -339,6 +347,7 @@ export type Database = {
           vyska: number | null
           zlato: number
         }
+        ComputedFields: never
         Insert: {
           bronz?: number
           created_at?: string
@@ -395,6 +404,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           last_sent_date?: string | null
           reminder_days?: number[]
@@ -430,6 +440,7 @@ export type Database = {
           vaha: number | null
           vyska: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           datum_narodenia?: string | null
@@ -468,6 +479,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -495,6 +507,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -529,6 +542,7 @@ export type Database = {
           placement: number | null
           team_name: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           competition_id: string
@@ -567,6 +581,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -581,34 +596,35 @@ export type Database = {
       }
       workout_plans: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           goal: string | null
           id: string
           member_id: string
           mode: string
           name: string
-          plan: Json
+          plan: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           goal?: string | null
           id?: string
           member_id: string
           mode: string
           name?: string
-          plan?: Json
+          plan?: NonNullable<Json>
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           goal?: string | null
           id?: string
           member_id?: string
           mode?: string
           name?: string
-          plan?: Json
+          plan?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -634,6 +650,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
@@ -684,6 +701,7 @@ export type Database = {
           set_number: number
           weight: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done?: boolean

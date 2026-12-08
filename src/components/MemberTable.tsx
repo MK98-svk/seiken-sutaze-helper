@@ -343,7 +343,7 @@ export default function MemberTable({
         <MemberResultsDialog
           member={historyMember}
           competitions={competitions}
-          competitionId={selectedComp.id}
+          competitionId={/transylvania/i.test(selectedComp.nazov) ? selectedComp.id : undefined}
           open={!!historyMember}
           onOpenChange={(o) => !o && setHistoryMember(null)}
         />

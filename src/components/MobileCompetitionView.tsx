@@ -277,7 +277,7 @@ export default function MobileCompetitionView({
 
       <MemberResultsDialog
         member={historyMember}
-        competitionId={competition.id}
+        competitionId={/transylvania/i.test(competition.nazov) ? competition.id : undefined}
         open={!!historyMember}
         onOpenChange={(o) => !o && setHistoryMember(null)}
       />

@@ -1,9 +1,13 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { authenticateCronRequest } from '../_shared/cron-auth.ts';
+import { sendPush } from '../_shared/fcm.ts';
 import { firstNameMatches, indexSchedule, scheduleTime } from './schedule.ts';
 
-const schema = z.object({ competitionId: z.string().uuid() }).strict();
+const schema = z.object({ competitionId: z.string().uuid(), cron: z.boolean().optional() }).strict();
+// Automatic runs: Transylvania Cup weekend 12.–13. 12. 2026, 08:30–16:00 Romanian time (06:30–14:00 UTC)
+const inCronWindow = (d: Date) => d.getUTCFullYear() === 2026 && d.getUTCMonth() === 11 && [12, 13].includes(d.getUTCDate()) && d.getUTCHours() * 60 + d.getUTCMinutes() >= 389 && d.getUTCHours() * 60 + d.getUTCMinutes() <= 841;
 const API = 'https://sportshub-analytics-api.uventex.com/api/public/competitors/participant-report/competitors';
 const SCHEDULE_API = 'https://sportshub-analytics-api.uventex.com/api/statistics/rings/public';
 const norm = (s: string) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim();
@@ -27,15 +31,23 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
   const url = Deno.env.get('SUPABASE_URL'); const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return reply({ error: 'Unavailable' }, 503);
-  const auth = req.headers.get('Authorization');
-  if (!auth?.startsWith('Bearer ')) return reply({ error: 'Unauthorized' }, 401);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: who, error: ae } = await db.auth.getUser(auth.slice(7));
-  if (ae || !who.user) return reply({ error: 'Unauthorized' }, 401);
-  const { data: roles } = await db.from('user_roles').select('role').eq('user_id', who.user.id).eq('role', 'admin');
-  if (!roles?.length) return reply({ error: 'Forbidden' }, 403);
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  const parsed = schema.safeParse(body);
   if (!parsed.success) return reply({ error: 'Invalid input' }, 400);
+  const isCron = parsed.data.cron === true;
+  if (isCron) {
+    const denied = authenticateCronRequest(req);
+    if (denied) return denied;
+    if (!inCronWindow(new Date())) return reply({ skipped: true });
+  } else {
+    const auth = req.headers.get('Authorization');
+    if (!auth?.startsWith('Bearer ')) return reply({ error: 'Unauthorized' }, 401);
+    const { data: who, error: ae } = await db.auth.getUser(auth.slice(7));
+    if (ae || !who.user) return reply({ error: 'Unauthorized' }, 401);
+    const { data: roles } = await db.from('user_roles').select('role').eq('user_id', who.user.id).eq('role', 'admin');
+    if (!roles?.length) return reply({ error: 'Forbidden' }, 403);
+  }
   const { competitionId } = parsed.data;
 
   const { data: comp } = await db.from('competitions').select('id, uventex_event_id').eq('id', competitionId).single();
@@ -103,5 +115,16 @@ Deno.serve(async (req) => {
     else for (const p of d.raw.persons ?? []) if (isOurs(p.clubName) && !known.has(d.code + norm(p.lastName).slice(0, 4))) newEntries.push(`${p.lastName} ${p.firstName} – ${d.code}`);
   }
   await db.from('competitions').update({ uventex_synced_at: new Date().toISOString() }).eq('id', competitionId);
+  if (isCron) {
+    const { data: admins } = await db.from('user_roles').select('user_id').eq('role', 'admin');
+    const ids = (admins ?? []).map((a: any) => a.user_id);
+    const { data: tokens } = ids.length ? await db.from('push_tokens').select('token').in('user_id', ids) : { data: [] };
+    const time = new Date().toLocaleTimeString('sk-SK', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' });
+    const text = `${time}: aktualizovaných ${updated} kategórií` + (missing.length ? `, nenájdené ${missing.length}` : '') + (newEntries.length ? `, nové ${newEntries.length}` : '');
+    for (const t of (tokens ?? []) as any[]) {
+      const r = await sendPush(t.token, 'Uventex aktualizovaný', text, '/');
+      if (r === 'stale') await db.from('push_tokens').delete().eq('token', t.token);
+    }
+  }
   return reply({ success: true, updated, missing, newEntries, timesPublished: divs.some((d) => d.time) });
 });

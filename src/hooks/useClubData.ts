@@ -143,6 +143,8 @@ export function useCompetitions() {
         id: r.id,
         nazov: r.nazov,
         datum: r.datum,
+        uventex_event_id: r.uventex_event_id ?? null,
+        uventex_synced_at: r.uventex_synced_at ?? null,
       }));
     },
   });

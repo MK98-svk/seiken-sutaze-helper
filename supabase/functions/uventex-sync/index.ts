@@ -1,9 +1,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { firstNameMatches, indexSchedule, scheduleTime } from './schedule.ts';
 
 const schema = z.object({ competitionId: z.string().uuid() }).strict();
 const API = 'https://sportshub-analytics-api.uventex.com/api/public/competitors/participant-report/competitors';
+const SCHEDULE_API = 'https://sportshub-analytics-api.uventex.com/api/statistics/rings/public';
 const norm = (s: string) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim();
 const isOurs = (club?: string) => /seiken/i.test(club ?? '');
 const discOf = (name: string) => norm(name).split(' ')[0]; // kata / kumite / kobudo
@@ -11,9 +13,9 @@ const discOf = (name: string) => norm(name).split(' ')[0]; // kata / kumite / ko
 type Div = { code: string; title: string; day: string; tatami: number | null; order: number; time: string | null; team: boolean; participants: any[]; raw: any };
 
 function samePerson(member: { meno: string; priezvisko: string }, p: any) {
-  const first = norm(member.meno), last = norm(member.priezvisko);
-  const pf = norm(p.firstName), pl = norm(p.lastName);
-  return pf.split(' ')[0] === first.split(' ')[0] && pl.slice(0, 4) === last.slice(0, 4);
+  const last = norm(member.priezvisko);
+  const pl = norm(p.lastName);
+  return firstNameMatches(member.meno, p.firstName) && pl.slice(0, 4) === last.slice(0, 4);
 }
 function stripTitle(t: string) {
   return t.replace(/^(KOBUDO \| )/, '').replace(/^(Kata|Kumite)( Individual| Team)?( Rotation)? - /, '').replace(/\|(\d)/g, '| $1').trim();
@@ -38,22 +40,29 @@ Deno.serve(async (req) => {
 
   const { data: comp } = await db.from('competitions').select('id, uventex_event_id').eq('id', competitionId).single();
   if (!comp?.uventex_event_id) return reply({ error: 'Súťaž nemá prepojenie na Uventex' }, 400);
-  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventId: comp.uventex_event_id }) });
-  if (!res.ok) return reply({ error: 'Uventex neodpovedá', status: res.status, details: await res.text() }, 502);
-  const rings = await res.json();
+  const [res, scheduleRes] = await Promise.all([
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventId: comp.uventex_event_id }) }),
+    fetch(SCHEDULE_API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ excludeIds: [0], eventId: comp.uventex_event_id }) }),
+  ]);
+  if (!res.ok || !scheduleRes.ok) {
+    const failed = !res.ok ? res : scheduleRes;
+    return reply({ error: 'Uventex neodpovedá', status: failed.status, details: await failed.text() }, 502);
+  }
+  const [rings, scheduleRings] = await Promise.all([res.json(), scheduleRes.json()]);
+  const schedule = indexSchedule(scheduleRings);
 
   const divs: Div[] = [];
   for (const r of rings) {
-    const m = /^(\S+)\s*#(\d+)/.exec(r.ringName ?? '');
-    const day = m ? (/^s/i.test(norm(m[1])) ? 'Sobota' : 'Nedeľa') : (r.ringName ?? '');
     (r.divisions ?? []).forEach((d: any, i: number) => {
+      const scheduled = schedule.get(d.divisionCode);
+      const ringName = scheduled?.ringName ?? r.ringName ?? '';
+      const m = /^(\S+)\s*#(\d+)/.exec(ringName);
+      const day = m ? (/^s/i.test(norm(m[1])) ? 'Sobota' : 'Nedeľa') : ringName;
       const team = !!d.isTeamDivision;
       const participants = team
         ? (d.teams ?? []).map((t: any) => ({ name: t.name, club: t.clubName, country: t.countryCode, age: null }))
         : (d.persons ?? []).map((p: any) => ({ name: `${p.lastName} ${p.firstName}`.trim(), age: p.age, club: p.clubName, country: p.countryCode }));
-      const st = d.startTime ? new Date(d.startTime) : null;
-      const time = st && !isNaN(st.getTime()) ? st.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' }) : null;
-      divs.push({ code: d.divisionCode, title: (d.divisionName ?? '').trim(), day, tatami: m ? Number(m[2]) : null, order: i + 1, time, team, participants, raw: d });
+      divs.push({ code: d.divisionCode, title: (d.divisionName ?? '').trim(), day, tatami: m ? Number(m[2]) : null, order: scheduled?.orderNumber ?? i + 1, time: scheduleTime(scheduled?.timeStarted), team, participants, raw: d });
     });
   }
 

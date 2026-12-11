@@ -21,6 +21,12 @@ export interface TeamResult {
   numCompetitors: number | null;
   membersText: string | null;
   teamName: string | null;
+  categoryCode?: string | null;
+  scheduleDay?: string | null;
+  startTime?: string | null;
+  tatami?: number | null;
+  startOrder?: number | null;
+  participants?: { name: string; club?: string | null; country?: string | null }[] | null;
 }
 
 export function useCompetitionResults(competitionId?: string) {
@@ -77,6 +83,12 @@ export function useCompetitionResults(competitionId?: string) {
         numCompetitors: r.num_competitors ?? null,
         membersText: r.members_text ?? null,
         teamName: r.team_name ?? null,
+        categoryCode: r.category_code ?? null,
+        scheduleDay: r.schedule_day ?? null,
+        startTime: r.start_time ?? null,
+        tatami: r.tatami ?? null,
+        startOrder: r.start_order ?? null,
+        participants: r.participants ?? null,
       }));
     },
   });

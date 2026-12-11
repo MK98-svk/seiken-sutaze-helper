@@ -24,6 +24,8 @@ export interface Competition {
   id: string;
   nazov: string;
   datum: string;
+  uventex_event_id?: number | null;
+  uventex_synced_at?: string | null;
 }
 
 export interface CompetitionEntry {

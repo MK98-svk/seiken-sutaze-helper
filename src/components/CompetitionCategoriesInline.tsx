@@ -52,7 +52,7 @@ export default function CompetitionCategoriesInline({ memberId, competitionId, r
               <div className="text-xs text-muted-foreground break-words">{c.category_code ? `${c.category_code} · ` : ""}{c.category}</div>
               {c.schedule_day && (
                 <div className="text-xs text-primary">
-                  {c.schedule_day}{c.start_time ? ` ${c.start_time}` : ""}{c.tatami ? ` · tatami ${c.tatami}` : ""}{c.start_order ? ` · ${c.start_order}. v poradí` : ""}
+                  {c.schedule_day}{c.start_time ? ` · odhad ${c.start_time}` : ""}{c.tatami ? ` · tatami ${c.tatami}` : ""}{c.start_order ? ` · ${c.start_order}. v poradí` : ""}
                 </div>
               )}
             </summary>

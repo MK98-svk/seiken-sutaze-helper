@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import AddTeamResultDialog from "./AddTeamResultDialog";
+import { flagEmoji } from "./CompetitionCategoriesInline";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -186,6 +187,24 @@ export default function TeamResultsSection({
                   </div>
                   {r.membersText && (
                     <div className="text-muted-foreground text-xs truncate mt-0.5">{r.membersText}</div>
+                  )}
+                  {r.scheduleDay && (
+                    <div className="text-xs text-primary mt-1">
+                      {r.scheduleDay}{r.startTime ? ` · odhad ${r.startTime}` : ""}{r.tatami ? ` · tatami ${r.tatami}` : ""}{r.startOrder ? ` · ${r.startOrder}. v poradí` : ""}
+                    </div>
+                  )}
+                  {r.participants && r.participants.length > 0 && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-muted-foreground">Súpiska družstiev ({r.participants.length})</summary>
+                      <ol className="mt-1 space-y-1 border-l border-border pl-2">
+                        {r.participants.map((p, i) => (
+                          <li key={`${p.name}-${i}`} className={`text-xs ${p.club?.includes("Seiken") ? "text-primary font-semibold" : ""}`}>
+                            {flagEmoji(p.country)} {p.name}
+                            {p.club && <span className="block text-muted-foreground font-normal">{p.club}</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                   )}
                 </div>
                 {(canManage || canDelete) && (

@@ -22,6 +22,20 @@
       "when": 1796743767057,
       "tag": "0002_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796999408390,
+      "tag": "0003_add_category_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796999516083,
+      "tag": "0004_competition_uventex_id",
+      "breakpoints": true
     }
   ]
 }

@@ -23,11 +23,12 @@ export default function CompetitionCategoriesInline({ memberId, competitionId, r
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("member_competition_categories")
-        .select("id, discipline, category, num_competitors, participants")
+        .select("id, discipline, category, num_competitors, participants, schedule_day, tatami, start_order, start_time, category_code")
         .eq("member_id", memberId)
         .eq("competition_id", competitionId);
       if (error) throw error;
-      return (data ?? []) as any[];
+      const dayRank = (d?: string | null) => (d === "Sobota" ? 0 : d === "Nedeľa" ? 1 : 2);
+      return ((data ?? []) as any[]).sort((a, b) => dayRank(a.schedule_day) - dayRank(b.schedule_day) || (a.start_time ?? "").localeCompare(b.start_time ?? "") || (a.start_order ?? 99) - (b.start_order ?? 99));
     },
   });
   if (!data?.length) return null;
@@ -48,7 +49,12 @@ export default function CompetitionCategoriesInline({ memberId, competitionId, r
                   {c.num_competitors != null && <span className="text-muted-foreground"> {r?.placement ? "z" : ""} {c.num_competitors} pretekárov</span>}
                 </span>
               </div>
-              <div className="text-xs text-muted-foreground break-words">{c.category}</div>
+              <div className="text-xs text-muted-foreground break-words">{c.category_code ? `${c.category_code} · ` : ""}{c.category}</div>
+              {c.schedule_day && (
+                <div className="text-xs text-primary">
+                  {c.schedule_day}{c.start_time ? ` ${c.start_time}` : ""}{c.tatami ? ` · tatami ${c.tatami}` : ""}{c.start_order ? ` · ${c.start_order}. v poradí` : ""}
+                </div>
+              )}
             </summary>
             {list.length > 0 && (
               <ol className="border-t border-border px-2.5 py-1.5 space-y-1">

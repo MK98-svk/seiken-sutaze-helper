@@ -152,6 +152,8 @@ export type Database = {
           datum: string
           id: string
           nazov: string
+          uventex_event_id: number | null
+          uventex_synced_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -159,12 +161,16 @@ export type Database = {
           datum: string
           id?: string
           nazov: string
+          uventex_event_id?: number | null
+          uventex_synced_at?: string | null
         }
         Update: {
           created_at?: string
           datum?: string
           id?: string
           nazov?: string
+          uventex_event_id?: number | null
+          uventex_synced_at?: string | null
         }
         Relationships: []
       }
@@ -207,6 +213,7 @@ export type Database = {
       member_competition_categories: {
         Row: {
           category: string
+          category_code: string | null
           competition_id: string
           created_at: string
           discipline: string
@@ -214,10 +221,15 @@ export type Database = {
           member_id: string
           num_competitors: number | null
           participants: Json | null
+          schedule_day: string | null
+          start_order: number | null
+          start_time: string | null
+          tatami: number | null
         }
         ComputedFields: never
         Insert: {
           category: string
+          category_code?: string | null
           competition_id: string
           created_at?: string
           discipline: string
@@ -225,9 +237,14 @@ export type Database = {
           member_id: string
           num_competitors?: number | null
           participants?: Json | null
+          schedule_day?: string | null
+          start_order?: number | null
+          start_time?: string | null
+          tatami?: number | null
         }
         Update: {
           category?: string
+          category_code?: string | null
           competition_id?: string
           created_at?: string
           discipline?: string
@@ -235,6 +252,10 @@ export type Database = {
           member_id?: string
           num_competitors?: number | null
           participants?: Json | null
+          schedule_day?: string | null
+          start_order?: number | null
+          start_time?: string | null
+          tatami?: number | null
         }
         Relationships: [
           {
@@ -539,6 +560,7 @@ export type Database = {
       team_competition_results: {
         Row: {
           category: string | null
+          category_code: string | null
           competition_id: string
           created_at: string
           discipline: string
@@ -547,11 +569,16 @@ export type Database = {
           num_competitors: number | null
           participants: Json | null
           placement: number | null
+          schedule_day: string | null
+          start_order: number | null
+          start_time: string | null
+          tatami: number | null
           team_name: string | null
         }
         ComputedFields: never
         Insert: {
           category?: string | null
+          category_code?: string | null
           competition_id: string
           created_at?: string
           discipline: string
@@ -560,10 +587,15 @@ export type Database = {
           num_competitors?: number | null
           participants?: Json | null
           placement?: number | null
+          schedule_day?: string | null
+          start_order?: number | null
+          start_time?: string | null
+          tatami?: number | null
           team_name?: string | null
         }
         Update: {
           category?: string | null
+          category_code?: string | null
           competition_id?: string
           created_at?: string
           discipline?: string
@@ -572,6 +604,10 @@ export type Database = {
           num_competitors?: number | null
           participants?: Json | null
           placement?: number | null
+          schedule_day?: string | null
+          start_order?: number | null
+          start_time?: string | null
+          tatami?: number | null
           team_name?: string | null
         }
         Relationships: [

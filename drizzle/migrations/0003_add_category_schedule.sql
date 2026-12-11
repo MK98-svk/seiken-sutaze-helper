@@ -1,0 +1,2 @@
+ALTER TABLE public.member_competition_categories ADD COLUMN IF NOT EXISTS schedule_day text, ADD COLUMN IF NOT EXISTS tatami integer, ADD COLUMN IF NOT EXISTS start_order integer, ADD COLUMN IF NOT EXISTS start_time text, ADD COLUMN IF NOT EXISTS category_code text;
+ALTER TABLE public.team_competition_results ADD COLUMN IF NOT EXISTS schedule_day text, ADD COLUMN IF NOT EXISTS tatami integer, ADD COLUMN IF NOT EXISTS start_order integer, ADD COLUMN IF NOT EXISTS start_time text, ADD COLUMN IF NOT EXISTS category_code text;

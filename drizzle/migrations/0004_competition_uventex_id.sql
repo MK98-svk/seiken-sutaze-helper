@@ -1,0 +1,2 @@
+ALTER TABLE public.competitions ADD COLUMN IF NOT EXISTS uventex_event_id integer, ADD COLUMN IF NOT EXISTS uventex_synced_at timestamptz;
+UPDATE public.competitions SET uventex_event_id = 340764 WHERE id = '30995da1-4c9e-4c0e-a8af-82047fc5b883';

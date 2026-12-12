@@ -11,6 +11,7 @@ const inCronWindow = (d: Date) => d.getUTCFullYear() === 2026 && d.getUTCMonth()
 const API = 'https://sportshub-analytics-api.uventex.com/api/public/competitors/participant-report/competitors';
 const SCHEDULE_API = 'https://sportshub-analytics-api.uventex.com/api/statistics/rings/public';
 const norm = (s: string) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim();
+const teamKey = (s: string) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); // keeps team numbers
 const isOurs = (club?: string) => /seiken/i.test(club ?? '');
 const discOf = (name: string) => norm(name).split(' ')[0]; // kata / kumite / kobudo
 
@@ -99,7 +100,8 @@ Deno.serve(async (req) => {
     if (!error) updated++;
   }
   for (const row of (teams ?? []) as any[]) {
-    const has = (d: Div) => d.team && d.participants.some((p) => norm(p.name) === norm(row.team_name ?? ''));
+    // Only our club's team with the same name, and never across disciplines (kata ≠ kumite)
+    const has = (d: Div) => d.team && discOf(d.title) === discOf(row.discipline ?? '') && d.participants.some((p) => isOurs(p.club) && teamKey(p.name) === teamKey(row.team_name ?? ''));
     const d = divs.find((x) => x.code === row.category_code && has(x)) ?? divs.find(has);
     if (!d) { missing.push(`${row.team_name} – ${row.category}`); continue; }
     const { error } = await db.from('team_competition_results').update(patch(d, d.code !== row.category_code)).eq('id', row.id);
@@ -111,7 +113,7 @@ Deno.serve(async (req) => {
   for (const row of (indiv ?? []) as any[]) for (const d of divs) if (!d.team && row.members && (d.raw.persons ?? []).some((p: any) => samePerson(row.members, p)) && claimed.has(d.code + row.member_id)) known.add(d.code + norm(row.members.priezvisko).slice(0, 4));
   const newEntries: string[] = [];
   for (const d of divs) {
-    if (d.team) { for (const t of d.raw.teams ?? []) if (isOurs(t.clubName) && !(teams ?? []).some((r: any) => norm(r.team_name) === norm(t.name))) newEntries.push(`${t.name} – ${d.code}`); }
+    if (d.team) { for (const t of d.raw.teams ?? []) if (isOurs(t.clubName) && !(teams ?? []).some((r: any) => teamKey(r.team_name) === teamKey(t.name))) newEntries.push(`${t.name} – ${d.code}`); }
     else for (const p of d.raw.persons ?? []) if (isOurs(p.clubName) && !known.has(d.code + norm(p.lastName).slice(0, 4))) newEntries.push(`${p.lastName} ${p.firstName} – ${d.code}`);
   }
   await db.from('competitions').update({ uventex_synced_at: new Date().toISOString() }).eq('id', competitionId);

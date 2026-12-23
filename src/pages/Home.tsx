@@ -28,7 +28,7 @@ const tiles = [
   {
     to: "/treningy",
     label: "Tréningy",
-    desc: "Kalendár tréningov, sviatky a mesačný prehľad",
+    desc: "Kalendár tréningov, dochádzka a mesačný prehľad",
     icon: CalendarCheck,
     ready: true,
   },

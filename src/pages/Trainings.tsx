@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, CalendarOff, Check, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarOff, Check, Pencil, Users } from "lucide-react";
 
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,11 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import TrainingAttendanceDialog from "@/components/TrainingAttendanceDialog";
+import AttendeesTab from "@/components/AttendeesTab";
+import { useAttendance } from "@/hooks/useAttendance";
+import { attendanceSummary, canMarkAttendance, countByTraining } from "@/lib/attendance";
 import { useAuth } from "@/hooks/useAuth";
 import {
   useClubTrainings,
@@ -32,9 +37,13 @@ const MONTHS = [
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 const Trainings = () => {
-  const { user, loading, isAdmin, isCoach } = useAuth();
+  const { user, loading, isAdmin, isCoach, isTrainer } = useAuth();
   const { trainings, isLoading, toggleDone, setNote, setTrenujeme } = useClubTrainings();
   const canEdit = isAdmin || isCoach;
+  const canMark = canMarkAttendance(isAdmin, isCoach, isTrainer);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "cvicenci" ? "cvicenci" : "kalendar";
+  const [attTraining, setAttTraining] = useState<ClubTraining | null>(null);
 
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [editing, setEditing] = useState<ClubTraining | null>(null);
@@ -64,6 +73,16 @@ const Trainings = () => {
     };
   }, [list]);
 
+  const trainingIds = useMemo(() => list.map((t) => t.id), [list]);
+  const { attendees, attendance, toggle, setInAttendance, addAttendee } = useAttendance(activeMonth, trainingIds);
+  const counts = useMemo(() => countByTraining(attendance), [attendance]);
+  const summary = useMemo(() => attendanceSummary(trainingIds, attendance), [trainingIds, attendance]);
+  const presentIds = useMemo(
+    () => new Set(attendance.filter((r) => r.trainingId === attTraining?.id).map((r) => r.memberId)),
+    [attendance, attTraining]
+  );
+  const myNames = useMemo(() => new Map(attendees.map((a) => [a.id, a.meno])), [attendees]);
+
   if (loading) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">Načítavam…</div>;
   }
@@ -88,6 +107,23 @@ const Trainings = () => {
       <PageHeader title="Tréningy" subtitle="Kalendár a dochádzka klubu" />
 
       <main className="max-w-5xl mx-auto px-3 py-4 space-y-4">
+        <Tabs
+          value={tab}
+          onValueChange={(v) =>
+            setParams((prev) => {
+              const next = new URLSearchParams(prev);
+              if (v === "cvicenci") next.set("tab", "cvicenci");
+              else next.delete("tab");
+              return next;
+            })
+          }
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="kalendar">Kalendár</TabsTrigger>
+            <TabsTrigger value="cvicenci">Cvičenci</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="outline"
@@ -112,6 +148,21 @@ const Trainings = () => {
           </Button>
         </div>
 
+        {tab === "cvicenci" && (
+          <AttendeesTab
+            attendees={attendees}
+            perMember={summary.perMember}
+            recorded={summary.recorded}
+            monthTitle={monthTitle}
+            isStaff={canMark}
+            isAdmin={isAdmin}
+            onSetInAttendance={(memberId, inAttendance) => setInAttendance.mutate({ memberId, inAttendance })}
+            onAdd={(v) => addAttendee.mutateAsync(v)}
+          />
+        )}
+
+        {tab === "kalendar" && (
+        <>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
             { label: "Plánované", value: stats.planned },
@@ -165,6 +216,17 @@ const Trainings = () => {
                       </span>
                     )}
                   </div>
+                  {!canMark && t.trenujeme && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {attendance
+                        .filter((r) => r.trainingId === t.id && myNames.has(r.memberId))
+                        .map((r) => (
+                          <Badge key={r.memberId} className="text-[10px]">
+                            <Check className="h-3 w-3 mr-1" /> {myNames.get(r.memberId)}
+                          </Badge>
+                        ))}
+                    </div>
+                  )}
                   {t.poznamka && (
                     <Badge variant="outline" className="mt-1 text-[10px] whitespace-normal text-left">
                       {t.poznamka}
@@ -173,6 +235,18 @@ const Trainings = () => {
                 </div>
 
                 <div className="shrink-0 flex items-center gap-2">
+                  {canMark && t.trenujeme && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-2 gap-1"
+                      aria-label={`Dochádzka ${d.getDate()}. ${Number(m)}.`}
+                      onClick={() => setAttTraining(t)}
+                    >
+                      <Users className="h-4 w-4" />
+                      <span className="text-xs tabular-nums">{counts.get(t.id) ?? 0}</span>
+                    </Button>
+                  )}
                   {canEdit ? (
                     <>
                       {t.trenujeme && (
@@ -199,7 +273,19 @@ const Trainings = () => {
             );
           })}
         </div>
+        </>
+        )}
       </main>
+
+      <TrainingAttendanceDialog
+        training={attTraining}
+        attendees={attendees}
+        presentIds={presentIds}
+        onClose={() => setAttTraining(null)}
+        onToggle={(memberId, present) =>
+          attTraining && toggle.mutate({ trainingId: attTraining.id, memberId, present, userId: user.id })
+        }
+      />
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-sm">

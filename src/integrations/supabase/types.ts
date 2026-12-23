@@ -358,6 +358,7 @@ export type Database = {
           datum_narodenia: string | null
           email: string | null
           id: string
+          in_attendance: boolean
           is_competitor: boolean
           is_trainee: boolean
           kata: boolean
@@ -381,6 +382,7 @@ export type Database = {
           datum_narodenia?: string | null
           email?: string | null
           id?: string
+          in_attendance?: boolean
           is_competitor?: boolean
           is_trainee?: boolean
           kata?: boolean
@@ -403,6 +405,7 @@ export type Database = {
           datum_narodenia?: string | null
           email?: string | null
           id?: string
+          in_attendance?: boolean
           is_competitor?: boolean
           is_trainee?: boolean
           kata?: boolean
@@ -616,6 +619,46 @@ export type Database = {
             columns: ["competition_id"]
             isOneToOne: false
             referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_attendance: {
+        Row: {
+          created_at: string
+          id: string
+          marked_by: string | null
+          member_id: string
+          training_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          marked_by?: string | null
+          member_id: string
+          training_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          marked_by?: string | null
+          member_id?: string
+          training_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_attendance_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_attendance_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "club_trainings"
             referencedColumns: ["id"]
           },
         ]

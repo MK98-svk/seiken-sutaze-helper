@@ -12,6 +12,39 @@ import { useCatalog } from "@/hooks/useCatalog";
 import { CATALOG_GROUPS, CatalogMode, availableIn, equipmentLabel, muscleLabel, ageBandOf, suitableForProfile, AGE_BAND_LABEL } from "@/lib/catalog";
 import { useTrainableMembers, useCreateWorkout, readDraft, clearDraft, PlannedItem } from "@/hooks/useWorkouts";
 import { useWorkoutPlans } from "@/hooks/useWorkoutPlans";
+import { summarizeHistory, HistorySetRow } from "@/lib/trainingHistory";
+
+/** Odcvičené série a poznámky cvičenca za posledné tréningy; pri chybe AI pokračuje bez histórie. */
+async function loadTrainingHistory(memberId: string) {
+  const db = supabase as any;
+  const [sessions, notes] = await Promise.all([
+    db
+      .from("workout_sessions")
+      .select("performed_at, workout_sets(exercise_id, exercise_name, weight, reps, done)")
+      .eq("member_id", memberId)
+      .order("performed_at", { ascending: false })
+      .order("id")
+      .limit(30),
+    db.from("exercise_notes").select("exercise_id, note").eq("member_id", memberId),
+  ]);
+  if (sessions.error) return [];
+  const rows: HistorySetRow[] = [];
+  for (const s of sessions.data ?? []) {
+    for (const set of s.workout_sets ?? []) {
+      if (!set.done) continue;
+      rows.push({
+        exerciseId: String(set.exercise_id),
+        exerciseName: set.exercise_name,
+        performedAt: s.performed_at,
+        weight: set.weight,
+        reps: set.reps,
+      });
+    }
+  }
+  const noteMap: Record<string, string> = {};
+  for (const n of notes.data ?? []) noteMap[String(n.exercise_id)] = n.note;
+  return summarizeHistory(rows, noteMap);
+}
 
 const MODES: { id: CatalogMode; label: string; icon: string }[] = [
   { id: "gym", label: "Fitko", icon: "🏋️" },
@@ -50,7 +83,7 @@ const WorkoutAI = () => {
   const [days, setDays] = useState(3);
   const [groups, setGroups] = useState<string[]>([]);
   const [generating, setGenerating] = useState(false);
-  const [plan, setPlan] = useState<{ title: string; warmup: string[]; stretch: string[]; items: PlannedItem[]; note?: string; adaptation?: string } | null>(null);
+  const [plan, setPlan] = useState<{ title: string; warmup: string[]; stretch: string[]; items: PlannedItem[]; note?: string; adaptation?: string; historyCount?: number } | null>(null);
 
   useEffect(() => {
     if (!memberId && selectable.length > 0) setMemberId(selectable[0].id);
@@ -83,6 +116,15 @@ const WorkoutAI = () => {
       const selectedGroups = groups.length ? CATALOG_GROUPS.filter((g) => groups.includes(g.id)) : CATALOG_GROUPS;
       const perGroup = Math.max(8, Math.floor(120 / Math.max(1, selectedGroups.length)));
       const pool = new Map<string, { id: string; name: string; group: string; muscle: string; equipment: string }>();
+      // Cviky, ktoré cvičenec naozaj cvičí, musia byť v ponuke, aby na ne AI vedela nadviazať.
+      const history = (await loadTrainingHistory(member.id)).filter((h) => {
+        const e = catalog.get(h.id);
+        if (!e || !availableIn(e, mode) || !suitableForProfile(e, profileOpts)) return false;
+        const g = catalog.groupOf(e);
+        if (!g || !selectedGroups.some((s) => s.id === g.id)) return false;
+        pool.set(e.id, { id: e.id, name: e.name, group: g.name, muscle: muscleLabel(e.target), equipment: equipmentLabel(e.equipment) });
+        return true;
+      });
       for (const g of selectedGroups) {
         let taken = 0;
         for (const e of catalog.inGroup(g, mode)) {
@@ -122,6 +164,7 @@ const WorkoutAI = () => {
           days,
           ageBand: band,
           groups: selectedGroups.map((g) => g.name),
+          history,
         },
       });
 
@@ -136,7 +179,7 @@ const WorkoutAI = () => {
           if (!ex) return null;
           const raw = Number(it.suggestedWeightKg);
           const bodyweight = ex.equipment === "body weight" || ex.equipment === "assisted";
-          const suggested = !bodyweight && Number.isFinite(raw) && raw > 0 ? Math.min(maxWeight, Math.round(raw)) : 0;
+          const suggested = !bodyweight && Number.isFinite(raw) && raw > 0 ? Math.min(maxWeight, Math.round(raw * 2) / 2) : 0;
           return {
             exerciseId: ex.id,
             exerciseName: ex.name,
@@ -161,6 +204,7 @@ const WorkoutAI = () => {
         items,
         note: data.note,
         adaptation,
+        historyCount: history.length,
       });
 
 
@@ -330,6 +374,13 @@ const WorkoutAI = () => {
                   <p className="text-xs text-primary">{plan.adaptation}</p>
                 )}
                 {plan.note && <p className="text-xs text-muted-foreground">{plan.note}</p>}
+                {plan.historyCount !== undefined && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {plan.historyCount > 0
+                      ? `Záťaž a opakovania vychádzajú z tvojich odcvičených tréningov (${plan.historyCount} cvikov) a poznámok.`
+                      : "Zatiaľ nemáš odcvičené tréningy pre tento výber, záťaž je odhad podľa profilu."}
+                  </p>
+                )}
 
 
                 {plan.warmup.length > 0 && (

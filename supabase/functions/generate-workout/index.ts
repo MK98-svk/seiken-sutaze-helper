@@ -15,6 +15,38 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { catalog, profile, mode, goal, duration, days, groups, ageBand } = body ?? {};
 
+    const TREND: Record<string, string> = {
+      rast: "zlepšuje sa",
+      stagnacia: "STAGNUJE",
+      pokles: "KLESÁ",
+      malo_dat: "málo dát",
+    };
+    const text = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+    const history: string[] = (Array.isArray(body?.history) ? body.history : [])
+      .slice(0, 25)
+      .filter((h: any) => h && typeof h.id === "string")
+      .map(
+        (h: any) =>
+          `${text(h.id, 40)} | ${text(h.name, 80)} | naposledy ${text(h.lastDate, 10)}: ${text(h.lastSets, 80)} | max ${
+            Number(h.bestWeightKg) || 0
+          } kg | tréningov ${Number(h.sessions) || 0} | ${TREND[h.trend] ?? "málo dát"}${
+            h.note ? ` | poznámka cvičenca: ${text(h.note, 200)}` : ""
+          }`,
+      );
+    const historyRules = history.length
+      ? [
+          "Máš skutočnú históriu cvičenca (série sú kg×opakovania, bez kg = vlastná váha). Plán na ňu nadväzuje:",
+          "suggestedWeightKg a opakovania pri cvikoch z histórie odvoď z naposledy odcvičených sérií, nie z odhadu.",
+          "Ak sa zlepšuje: pridaj malý krok (asi 2,5-5 % záťaže alebo 1-2 opakovania).",
+          "Ak STAGNUJE: zmeň podnet - iný rozsah opakovaní, o ~10 % nižšia záťaž s viac opakovaniami, alebo príbuzný variant cviku.",
+          "Ak KLESÁ: uber záťaž alebo objem a nepridávaj.",
+          "Poznámky cvičenca rešpektuj; pri bolesti alebo zranení cvik vynechaj alebo nahraď šetrnejším.",
+          "Väčšinu plánu postav na cvikoch, ktoré cvičenec pozná, a doplň 1-3 nové pre vyváženosť.",
+          "Vekové obmedzenia záťaže majú vždy prednosť pred históriou.",
+          "V poli note stručne napíš, na čo z histórie plán reaguje.",
+        ]
+      : [];
+
     if (!Array.isArray(catalog) || catalog.length === 0) {
       return new Response(JSON.stringify({ error: "Prázdny katalóg cvikov" }), {
         status: 400,
@@ -51,6 +83,7 @@ Deno.serve(async (req) => {
       "Plán vždy prispôsobíš veku, výške a hmotnosti športovca.",
       ...bandRules,
       "Pri vyššej telesnej hmotnosti sa vyhni nárazovým a skokovým cvikom.",
+      ...historyRules,
       "Odpovedz IBA platným JSON objektom bez markdownu.",
     ].join(" ");
 
@@ -62,6 +95,7 @@ Dĺžka tréningu: ${duration} minút
 Frekvencia: ${days}x týždenne
 Preferované partie: ${Array.isArray(groups) && groups.length ? groups.join(", ") : "vyváženo celé telo"}
 
+${history.length ? `\nHistória cvičenca (id | cvik | posledný tréning | max záťaž | počet tréningov | trend):\n${history.join("\n")}\n` : ""}
 Katalóg dostupných cvikov (vyber iba z týchto id):
 ${catalog.map((c: any) => `${c.id} | ${c.name} | ${c.group} | ${c.equipment}`).join("\n")}
 

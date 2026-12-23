@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, CalendarOff, Check, Pencil, Users } from "lucide-react";
@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TrainingAttendanceDialog from "@/components/TrainingAttendanceDialog";
 import AttendeesTab from "@/components/AttendeesTab";
 import { useAttendance } from "@/hooks/useAttendance";
-import { attendanceSummary, canMarkAttendance, countByTraining } from "@/lib/attendance";
+import { attendanceSummary, canMarkAttendance, countByTraining, selfCheckInWindow } from "@/lib/attendance";
 import { useAuth } from "@/hooks/useAuth";
 import {
   useClubTrainings,
@@ -74,7 +74,7 @@ const Trainings = () => {
   }, [list]);
 
   const trainingIds = useMemo(() => list.map((t) => t.id), [list]);
-  const { attendees, attendance, toggle, setInAttendance, addAttendee } = useAttendance(activeMonth, trainingIds);
+  const { attendees, attendance, toggle, selfCheckIn, setInAttendance, addAttendee } = useAttendance(activeMonth, trainingIds);
   const counts = useMemo(() => countByTraining(attendance), [attendance]);
   const summary = useMemo(() => attendanceSummary(trainingIds, attendance), [trainingIds, attendance]);
   const presentIds = useMemo(
@@ -82,6 +82,25 @@ const Trainings = () => {
     [attendance, attTraining]
   );
   const myNames = useMemo(() => new Map(attendees.map((a) => [a.id, a.meno])), [attendees]);
+
+
+  // Vlastné odkliknutie: čas sa priebežne obnovuje, aby sa okno otvorilo a zatvorilo samo.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 20_000);
+    return () => clearInterval(id);
+  }, []);
+  const todayCheckIn = useMemo(() => {
+    for (const t of list) {
+      const w = selfCheckInWindow(t, now);
+      if (w) return { training: t, ...w };
+    }
+    return null;
+  }, [list, now]);
+  const myAttendees = useMemo(
+    () => attendees.filter((a) => a.inAttendance && !!user && a.userId === user.id),
+    [attendees, user]
+  );
 
   if (loading) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">Načítavam…</div>;
@@ -163,6 +182,53 @@ const Trainings = () => {
 
         {tab === "kalendar" && (
         <>
+        {todayCheckIn && myAttendees.length > 0 && (
+          <section
+            aria-label="Dnešný tréning"
+            className="rounded-lg border border-primary/60 bg-primary/10 p-3 space-y-2"
+          >
+            <div>
+              <div className="font-display text-sm tracking-wider uppercase">
+                Dnešný tréning {todayCheckIn.training.casOd} – {todayCheckIn.training.casDo}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {todayCheckIn.state === "pred" && `Účasť sa dá odkliknúť od ${todayCheckIn.opensAt}.`}
+                {todayCheckIn.state === "otvorene" && `Odklikni účasť do ${todayCheckIn.closesAt}.`}
+                {todayCheckIn.state === "po" &&
+                  `Odkliknutie sa zatvorilo o ${todayCheckIn.closesAt}. Ak si bol na tréningu, zapíše ťa tréner.`}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {myAttendees.map((a) => {
+                const present = attendance.some(
+                  (r) => r.trainingId === todayCheckIn.training.id && r.memberId === a.id
+                );
+                if (present) {
+                  return (
+                    <Badge key={a.id} className="h-9 px-3 text-xs">
+                      <Check className="h-4 w-4 mr-1" /> {a.meno} – zapísaný
+                    </Badge>
+                  );
+                }
+                if (todayCheckIn.state !== "otvorene") return null;
+                return (
+                  <Button
+                    key={a.id}
+                    size="sm"
+                    className="h-9"
+                    disabled={selfCheckIn.isPending}
+                    onClick={() =>
+                      selfCheckIn.mutate({ trainingId: todayCheckIn.training.id, memberId: a.id, userId: user.id })
+                    }
+                  >
+                    <Check className="h-4 w-4 mr-1" />
+                    {myAttendees.length > 1 ? `${a.meno} je na tréningu` : "Som na tréningu"}
+                  </Button>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
             { label: "Plánované", value: stats.planned },

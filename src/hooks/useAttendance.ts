@@ -104,6 +104,21 @@ export function useAttendance(monthKey: string, trainingIds: string[]) {
     onSettled: () => qc.invalidateQueries({ queryKey: ["training_attendance"] }),
   });
 
+  const selfCheckIn = useMutation({
+    mutationFn: async (v: { trainingId: string; memberId: string; userId: string }) => {
+      const { error } = await db
+        .from("training_attendance")
+        .upsert(
+          { training_id: v.trainingId, member_id: v.memberId, marked_by: v.userId },
+          { onConflict: "training_id,member_id", ignoreDuplicates: true }
+        );
+      if (error) throw error;
+    },
+    onSuccess: () => toast.success("Účasť zapísaná"),
+    onError: () => toast.error("Účasť sa dá odkliknúť iba počas tréningu. Požiadaj trénera, aby ťa zapísal."),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["training_attendance"] }),
+  });
+
   const setInAttendance = useMutation({
     mutationFn: async (v: { memberId: string; inAttendance: boolean }) => {
       const { data, error } = await db
@@ -143,6 +158,7 @@ export function useAttendance(monthKey: string, trainingIds: string[]) {
     isLoading: attendeesQuery.isLoading || attendanceQuery.isLoading,
     error: attendeesQuery.error || attendanceQuery.error,
     toggle,
+    selfCheckIn,
     setInAttendance,
     addAttendee,
   };

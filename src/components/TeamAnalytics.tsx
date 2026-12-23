@@ -232,9 +232,7 @@ export default function TeamAnalytics({ competitions }: TeamAnalyticsProps) {
   const { data: genderBySurname = new Map<string, "CH" | "D" | null>() } = useQuery({
     queryKey: ["members_gender_map"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("members")
-        .select("meno, priezvisko, pohlavie");
+      const { data, error } = await (supabase as any).rpc("members_directory");
       if (error) throw error;
       const map = new Map<string, "CH" | "D" | null>();
       for (const m of data ?? []) {

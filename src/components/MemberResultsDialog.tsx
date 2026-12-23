@@ -70,6 +70,10 @@ export default function MemberResultsDialog({ member, competitions, competitionI
 
   // vek clena v den sutaze
   const ageAt = (compDatum?: string) => {
+    if (member?.restricted && member.vek != null && compDatum) {
+      // skryty datum narodenia: vek v den sutaze len odhadom z aktualneho veku
+      return member.vek - (new Date().getFullYear() - new Date(compDatum).getFullYear());
+    }
     if (!member?.datumNarodenia || !compDatum) return null;
     const b = new Date(member.datumNarodenia);
     const d = new Date(compDatum);
@@ -108,7 +112,8 @@ export default function MemberResultsDialog({ member, competitions, competitionI
     const age = ageAt(comp?.datum);
     const range = ageRange(t.category);
     if (age == null || !range) return true;
-    return age >= range[0] && age <= range[1];
+    const tol = member?.restricted ? 1 : 0;
+    return age >= range[0] - tol && age <= range[1] + tol;
   });
 
   type Row = {

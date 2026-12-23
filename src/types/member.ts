@@ -17,6 +17,10 @@ export interface Member {
   email?: string | null;
   isCompetitor?: boolean;
   isTrainee?: boolean;
+  /** Cudzí člen: e-mail, dátum narodenia, výška a váha sú skryté. */
+  restricted?: boolean;
+  /** Vek v celých rokoch pri skrytom dátume narodenia (pre vekové kategórie). */
+  vek?: number | null;
 }
 
 

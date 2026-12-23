@@ -788,7 +788,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      members_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bronz: number
+          id: string
+          is_competitor: boolean
+          is_trainee: boolean
+          kata: boolean
+          kobudo: boolean
+          kumite: boolean
+          meno: string
+          pohlavie: string
+          priezvisko: string
+          striebro: number
+          stupen: string
+          vek: number
+          zlato: number
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "member" | "coach" | "trainer"

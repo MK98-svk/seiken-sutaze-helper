@@ -27,6 +27,7 @@ const MEDAL_COLORS = {
 };
 
 function getMemberAge(m: Member): number | null {
+  if (m.restricted) return m.vek ?? null;
   if (!m.datumNarodenia) return null;
   const parts = m.datumNarodenia.split("-");
   const birthYear = parseInt(parts[0], 10);

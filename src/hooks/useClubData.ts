@@ -4,6 +4,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { toast } from "sonner";
+import { mergeMembers } from "@/lib/memberDirectory";
+
+/** Celé záznamy, ktoré smie používateľ vidieť, doplnené o verejnú časť ostatných členov. */
+export async function fetchMembers(): Promise<Member[]> {
+  const db = supabase as any;
+  const [full, directory] = await Promise.all([
+    db.from("members").select("*").order("priezvisko").order("id"),
+    db.rpc("members_directory"),
+  ]);
+  if (full.error) throw full.error;
+  if (directory.error) throw directory.error;
+  return mergeMembers(full.data, directory.data);
+}
 
 // ─── Members ───────────────────────────────────────────
 
@@ -17,31 +30,7 @@ export function useMembers() {
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
     queryFn: async (): Promise<Member[]> => {
-      const { data, error } = await (supabase as any)
-        .from("members")
-        .select("*")
-        .order("priezvisko");
-      if (error) throw error;
-      return (data ?? []).map((r: any) => ({
-        id: r.id,
-        meno: r.meno,
-        priezvisko: r.priezvisko,
-        stupen: r.stupen,
-        datumNarodenia: r.datum_narodenia ?? "",
-        pohlavie: r.pohlavie ?? null,
-        vyska: r.vyska ? Number(r.vyska) : null,
-        vaha: r.vaha ? Number(r.vaha) : null,
-        kata: r.kata,
-        kobudo: r.kobudo,
-        kumite: r.kumite,
-        zlato: r.zlato ?? 0,
-        striebro: r.striebro ?? 0,
-        bronz: r.bronz ?? 0,
-        userId: r.user_id ?? null,
-        email: r.email ?? null,
-        isCompetitor: r.is_competitor ?? true,
-        isTrainee: r.is_trainee ?? true,
-      }));
+      return fetchMembers();
     },
   });
 

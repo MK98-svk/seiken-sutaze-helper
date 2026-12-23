@@ -31,6 +31,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import MobileCompetitionView from "./MobileCompetitionView";
 import MobileMemberList from "./MobileMemberList";
 import CompetitorAnalytics from "./CompetitorAnalytics";
+
+/** Rozmazaná výplň namiesto údaja, ktorý používateľ nesmie vidieť (skutočná hodnota sa vôbec nenačíta). */
+const HiddenValue = ({ text }: { text: string }) => (
+  <span title="Skryté – vidí iba člen, tréneri a admin">
+    <span aria-hidden className="inline-block blur-[5px] select-none text-muted-foreground">{text}</span>
+    <span className="sr-only">skryté</span>
+  </span>
+);
 import TeamAnalytics from "./TeamAnalytics";
 import { useCompetitionIntents } from "@/hooks/useCompetitionIntents";
 import { formatIntentLabel } from "./SelfRegisterDialog";
@@ -450,9 +458,9 @@ export default function MemberTable({
                           {member.stupen || "—"}
                         </span>
                       </TableCell>
-                      <TableCell className="text-sm">{formatDate(member.datumNarodenia)}</TableCell>
-                      <TableCell className="text-center text-sm">{member.vyska ? `${member.vyska} cm` : "—"}</TableCell>
-                      <TableCell className="text-center text-sm">{member.vaha ? `${member.vaha} kg` : "—"}</TableCell>
+                      <TableCell className="text-sm">{member.restricted ? <HiddenValue text="00.0.0000" /> : formatDate(member.datumNarodenia)}</TableCell>
+                      <TableCell className="text-center text-sm">{member.restricted ? <HiddenValue text="000 cm" /> : member.vyska ? `${member.vyska} cm` : "—"}</TableCell>
+                      <TableCell className="text-center text-sm">{member.restricted ? <HiddenValue text="00 kg" /> : member.vaha ? `${member.vaha} kg` : "—"}</TableCell>
                       {(["kata", "kobudo", "kumite"] as const).map((d) => (
                         <TableCell key={d} className="text-center">
                           <Checkbox

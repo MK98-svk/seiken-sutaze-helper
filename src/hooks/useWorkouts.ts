@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "./useAuth";
 import { Member } from "@/types/member";
+import { fetchMembers } from "./useClubData";
 
 const db = supabase as any;
 
@@ -74,28 +75,7 @@ export function useTrainableMembers() {
   const { data: members = [], isLoading } = useQuery({
     queryKey: ["members"],
     queryFn: async (): Promise<Member[]> => {
-      const { data, error } = await db.from("members").select("*").order("priezvisko");
-      if (error) throw error;
-      return (data ?? []).map((r: any) => ({
-        id: r.id,
-        meno: r.meno,
-        priezvisko: r.priezvisko,
-        stupen: r.stupen,
-        datumNarodenia: r.datum_narodenia ?? "",
-        pohlavie: r.pohlavie ?? null,
-        vyska: r.vyska ? Number(r.vyska) : null,
-        vaha: r.vaha ? Number(r.vaha) : null,
-        kata: r.kata,
-        kobudo: r.kobudo,
-        kumite: r.kumite,
-        zlato: r.zlato ?? 0,
-        striebro: r.striebro ?? 0,
-        bronz: r.bronz ?? 0,
-        userId: r.user_id ?? null,
-        email: r.email ?? null,
-        isCompetitor: r.is_competitor ?? true,
-        isTrainee: r.is_trainee ?? true,
-      }));
+      return fetchMembers();
     },
   });
 

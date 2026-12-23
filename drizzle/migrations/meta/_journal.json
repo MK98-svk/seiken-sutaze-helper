@@ -36,6 +36,13 @@
       "when": 1796999516083,
       "tag": "0004_competition_uventex_id",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798032795084,
+      "tag": "0005_restrict_member_personal_data",
+      "breakpoints": true
     }
   ]
 }
